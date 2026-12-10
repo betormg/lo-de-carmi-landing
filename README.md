@@ -1,7 +1,8 @@
 # Lo de Carmi · Web
 
 Landing de **Lo de Carmi Resto Bar** (comida casera y viandas, Asunción, Paraguay).
-Su objetivo es uno: que la gente escriba por WhatsApp para pedir.
+Su objetivo: que la gente pida. Las viandas se piden directo desde la página y el pedido
+entra al sistema del local (delivery o retiro); combos y corporativo siguen por WhatsApp.
 
 **Sitio publicado:** https://lo-de-carmi.vercel.app
 
@@ -12,7 +13,11 @@ El menú del día sale de la base de datos del
 
 - Menú del día con selector de guarnición por plato
 - Combos prepagos de viandas
-- Formulario que arma el mensaje y abre WhatsApp (vianda, combo o corporativo)
+- Pedido de vianda directo al sistema del local: delivery o retiro, teléfono y dirección.
+  El precio lo calcula la base. Después el cliente ve el número de pedido y su estado
+  (recibido, en cocina, en camino, entregado), también si vuelve a entrar ese día.
+- Si el menú viene del Sheets de respaldo o la base no responde, el pedido se manda por WhatsApp.
+- Combo prepago y corporativo: arman el mensaje y abren WhatsApp
 - Información para empresas, preguntas frecuentes y ubicación
 - Metadatos para buscadores y para compartir, y respeto por "reducir movimiento"
 

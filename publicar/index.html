@@ -468,6 +468,14 @@ textarea.form-input { resize: vertical; min-height: 76px; }
 .seg-btn { flex: 1; padding: 13px 6px; font-size: .9rem; font-weight: 700; color: var(--muted); border-radius: var(--r-sm); transition: all .25s; }
 .seg-btn:hover { color: var(--text); }
 .seg-btn.active { background: var(--btn); color: var(--accent-ink); }
+.segmented.sm .seg-btn { padding: 10px 6px; }
+.pedido-ok { display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: var(--r-md); border: 1px solid var(--accent); background: var(--surface); box-shadow: var(--glow); }
+.pedido-ok h2 { margin: 0; }
+.pedido-ok .num { font-size: 2.6rem; font-weight: 700; color: var(--accent-text); line-height: 1; }
+.estado-pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; }
+.estado-pasos span { font-size: .78rem; font-weight: 700; text-align: center; padding: 8px 4px; border-radius: var(--r-sm); background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.estado-pasos span.on { background: var(--btn); color: var(--accent-ink); border-color: var(--btn); }
+.estado-pasos span.done { color: var(--accent-text); border-color: var(--accent); }
 
 .options-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .opt-card {
@@ -791,6 +799,8 @@ html:not(.js) .hero-visual, html:not(.js) .order-container > .ticket-wrap, html:
             <div class="ticket-row" data-modes="vianda combo"><span class="t-label">Plato</span><span class="t-val" id="t-plato">Elegilo en el menú</span></div>
             <div class="ticket-row" data-modes="vianda combo"><span class="t-label">Guarnición</span><span class="t-val" id="t-guar">—</span></div>
             <div class="ticket-row" data-modes="vianda"><span class="t-label">Cantidad</span><span class="t-val" id="t-cant">1</span></div>
+            <div class="ticket-row" data-modes="vianda"><span class="t-label">Entrega</span><span class="t-val" id="t-entrega">Delivery</span></div>
+            <div class="ticket-row" data-modes="vianda"><span class="t-label">Total (Gs.)</span><span class="t-val highlight" id="t-total">—</span></div>
 
             <div class="ticket-row" data-modes="combo"><span class="t-label">Combo</span><span class="t-val" id="t-combo">—</span></div>
             <div class="ticket-row" data-modes="combo"><span class="t-label">Bebida gratis</span><span class="t-val ok">Jugo o gaseosa</span></div>
@@ -861,6 +871,25 @@ html:not(.js) .hero-visual, html:not(.js) .order-container > .ticket-wrap, html:
             </div>
           </div>
 
+          <!-- Vianda: entrega y contacto (el pedido queda guardado en el sistema del local) -->
+          <div id="block-entrega" class="block">
+            <div class="form-group">
+              <span class="form-label" id="lbl-entrega">¿Cómo lo querés?</span>
+              <div class="segmented sm" role="group" aria-labelledby="lbl-entrega">
+                <button type="button" class="seg-btn active" data-entrega="delivery" aria-pressed="true">Delivery</button>
+                <button type="button" class="seg-btn" data-entrega="retiro" aria-pressed="false">Retiro en el local</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="input-tel">Tu teléfono (WhatsApp)</label>
+              <input class="form-input" id="input-tel" name="telefono" type="tel" inputmode="tel" placeholder="Ej. 0981 123 456" autocomplete="tel">
+            </div>
+            <div class="form-group" id="grp-dir-del">
+              <label class="form-label" for="input-dir-del">Dirección de entrega</label>
+              <input class="form-input" id="input-dir-del" name="direccion_delivery" type="text" placeholder="Calle, número y una referencia" autocomplete="street-address">
+            </div>
+          </div>
+
           <!-- Corporativo -->
           <div id="block-corp" class="block" hidden>
             <p class="help">Para cotizar, pasanos estos datos. El precio lo hablamos por WhatsApp porque depende de la porción, el tamaño y cuánto quiere invertir la empresa.</p>
@@ -890,16 +919,30 @@ html:not(.js) .hero-visual, html:not(.js) .order-container > .ticket-wrap, html:
 
           <div class="form-group">
             <label class="form-label" for="input-detalle">Algo más (opcional)</label>
-            <textarea class="form-input" id="input-detalle" name="detalle" rows="2" placeholder="Ej. dirección para delivery, sin sal, retiro en el local..."></textarea>
+            <textarea class="form-input" id="input-detalle" name="detalle" rows="2" placeholder="Ej. sin sal, pago con transferencia, vuelto para 100.000..."></textarea>
           </div>
 
           <p class="form-error" id="form-error" role="alert" hidden></p>
           <p class="order-summary" id="order-summary" aria-live="polite"></p>
 
           <button type="submit" class="btn btn-wa btn-block" id="btn-enviar" style="font-size:1.05rem; min-height:60px;">
-            <svg aria-hidden="true"><use href="#icon-wa"/></svg><span id="btn-enviar-txt">Enviar pedido por WhatsApp</span>
+            <svg aria-hidden="true" id="btn-enviar-ico"><use href="#icon-wa"/></svg><span id="btn-enviar-txt">Enviar pedido por WhatsApp</span>
           </button>
         </form>
+
+        <!-- Confirmación de un pedido guardado en el sistema del local -->
+        <div class="pedido-ok" id="pedido-ok" hidden aria-live="polite">
+          <span class="eyebrow" style="margin:0">Pedido recibido</span>
+          <div><span class="num" id="ok-num">#—</span></div>
+          <h2 class="form-title" id="ok-titulo">¡Gracias! Ya lo tenemos en cocina.</h2>
+          <p id="ok-detalle"></p>
+          <div class="estado-pasos" id="ok-pasos" aria-label="Estado del pedido"></div>
+          <p class="help" id="ok-estado">Esta página se actualiza sola con el estado de tu pedido.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap">
+            <a class="btn btn-wa" id="ok-wa" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#icon-wa"/></svg>Escribinos por WhatsApp</a>
+            <button type="button" class="btn btn-ghost" id="ok-otro">Hacer otro pedido</button>
+          </div>
+        </div>
 
       </div>
     </div>
@@ -1091,13 +1134,14 @@ const PH_HTML = `<div class="dish-ph" aria-hidden="true"><svg viewBox="0 0 64 64
 const phNode = () => { const t = document.createElement("template"); t.innerHTML = PH_HTML; return t.content.firstElementChild; };
 
 // Guarnición: <select> nativo (se maneja con teclado y en el celular abre el selector del sistema)
-function buildDD(ops) {
+function buildDD(ops, gids) {
   const safeOps = ops.map(esc);
+  const gid = i => gids && gids[i] ? ` data-gid="${esc(gids[i].id || "")}" data-gprice="${Number(gids[i].price) || 0}"` : "";
   return `
     <label class="dd">
       <span class="dd-label">Guarnición</span>
       <span class="dd-wrap">
-        <select class="dd-sel">${safeOps.map(o => `<option value="${o}">${o}</option>`).join("")}</select>
+        <select class="dd-sel">${safeOps.map((o, i) => `<option value="${o}"${gid(i)}>${o}</option>`).join("")}</select>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </span>
     </label>`;
@@ -1134,9 +1178,17 @@ menuGrid.addEventListener('error', e => {
   if (e.target.tagName === 'IMG') e.target.replaceWith(phNode());
 }, true);
 
+// Plato elegido con los datos que necesita el sistema (vacío si el menú vino del Sheets de respaldo)
+let elegido = null;
 function selectCard(card) {
   const title = card.querySelector('h3').textContent;
   const sel = card.querySelector('.dd-sel');
+  const opt = sel ? sel.selectedOptions[0] : null;
+  elegido = card.dataset.id ? {
+    id: card.dataset.id, price: Number(card.dataset.price) || 0, disp: Number(card.dataset.disp) || 0,
+    gid: opt && opt.dataset.gid ? opt.dataset.gid : null, gprice: opt ? Number(opt.dataset.gprice) || 0 : 0
+  } : null;
+  if (elegido && parseInt(inpCant.value, 10) > maxCant()) inpCant.value = maxCant();
   document.getElementById("input-plato").value = title;
   document.getElementById("input-guarnicion").value = sel ? sel.value : "";
   updateTicket();
@@ -1169,13 +1221,14 @@ function renderMenu(rows) {
     return;
   }
 
-  menuGrid.innerHTML = valid.map(([n, d, p, g, img], i) => {
+  menuGrid.innerHTML = valid.map(([n, d, p, g, img, id, gl, disp], i) => {
     const ops = (g || "").split("/").map(x => x.trim()).filter(Boolean);
+    const idAttr = id ? ` data-id="${esc(id)}" data-price="${Number(p) || 0}" data-disp="${Number(disp) || 0}"` : "";
     const imgHtml = (img && img.trim().length > 5)
       ? `<img src="${esc(img.trim())}" loading="lazy" alt="${esc(n)}">`
       : PH_HTML;
     return `
-      <div class="dish-card">
+      <div class="dish-card"${idAttr}>
         <div class="dish-img-box">
           <span class="dish-tag ${i === 0 ? 'special' : ''}">${i === 0 ? 'Especial' : 'Menú del día'}</span>
           ${imgHtml}
@@ -1183,7 +1236,7 @@ function renderMenu(rows) {
         <div class="dish-content">
           <h3>${esc(n)}</h3>
           <p>${esc(d)}</p>
-          ${ops.length > 0 ? buildDD(ops) : ''}
+          ${ops.length > 0 ? buildDD(ops, id ? gl : null) : ''}
           <div class="dish-footer">
             <span class="dish-price">${(p || "").trim() ? "Gs. " + fmtPrice(p) : "Consultar"}</span>
             <button class="btn-select" type="button">Seleccionar</button>
@@ -1229,9 +1282,12 @@ function fetchMenuSupabase(ms = 7000) {
       const guarnDe = i => (Array.isArray(i.guarniciones) ? i.guarniciones : [])
         .map(g => g.price > 0 ? `${g.name} (+Gs. ${fmtGs(g.price)})` : g.name)
         .join(" / ");
+      // Columnas extra (solo desde Supabase): id del plato, guarniciones con id, porciones disponibles.
+      // Con ellas el pedido se guarda directo en el sistema del local.
       return platos
         .filter(i => i.disponible > 0)
-        .map(i => [i.name, i.description || "", String(i.price ?? ""), guarnDe(i), i.image_url || ""]);
+        .map(i => [i.name, i.description || "", String(i.price ?? ""), guarnDe(i), i.image_url || "",
+                   i.id, Array.isArray(i.guarniciones) ? i.guarniciones : [], i.disponible]);
     })
     .finally(() => clearTimeout(timer));
 }
@@ -1240,9 +1296,10 @@ function fetchMenuSupabase(ms = 7000) {
 const fetchMenuSheets = () =>
   fetchCSV(SHEET_CSV_URL).then(csv => parseCSV(csv).slice(1).filter(r => r.length >= 3));
 
+let menuDirecto = false; // true cuando el menú vino del sistema: los pedidos de vianda se guardan directo
 fetchMenuSupabase()
   .catch(() => null)                  // si Supabase falla, tratamos igual que "sin stock hoy"
-  .then(rows => rows ?? fetchMenuSheets())
+  .then(rows => { menuDirecto = !!(rows && rows.length); return rows ?? fetchMenuSheets(); })
   .then(renderMenu)
   .catch(() => renderMenu([]));
 
@@ -1311,6 +1368,31 @@ const $ = id => document.getElementById(id);
 const inpNombre = $("input-nombre"), inpPlato = $("input-plato"), inpGuar = $("input-guarnicion"), inpCant = $("input-cantidad");
 const inpEmpresa = $("input-empresa"), inpPersonas = $("input-personas"), inpDias = $("input-dias"), inpDir = $("input-direccion"), inpHorario = $("input-horario");
 const inpDetalle = $("input-detalle");
+const inpTel = $("input-tel"), inpDirDel = $("input-dir-del");
+let entrega = "delivery";
+const online = () => inpTipo.dataset.mode === "vianda" && !!elegido; // el pedido va directo al sistema
+const maxCant = () => elegido ? Math.max(1, Math.min(10, elegido.disp || 10)) : 99;
+
+// Los datos de contacto se recuerdan en este dispositivo para el próximo pedido
+try {
+  const g = JSON.parse(localStorage.getItem("ldc_cliente") || "{}");
+  if (g.nombre) $("input-nombre").value = g.nombre;
+  if (g.tel) inpTel.value = g.tel;
+  if (g.dir) inpDirDel.value = g.dir;
+} catch (e) { /* sin storage */ }
+
+function setEntrega(e) {
+  entrega = e;
+  document.querySelectorAll("[data-entrega]").forEach(b => {
+    const on = b.dataset.entrega === e;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on);
+  });
+  $("grp-dir-del").hidden = e !== "delivery";
+  formError.hidden = true;
+  updateTicket();
+}
+document.querySelectorAll("[data-entrega]").forEach(b => b.addEventListener("click", () => setEntrega(b.dataset.entrega)));
 const formError = $("form-error");
 
 const SEND_TEXT = { vianda: "Enviar pedido por WhatsApp", combo: "Quiero mi combo por WhatsApp", corp: "Pedir cotización por WhatsApp" };
@@ -1320,7 +1402,7 @@ function setMode(mode) {
   if (!btn) return;
   inpTipo.dataset.mode = mode;
   inpTipo.dataset.type = btn.dataset.type;
-  document.querySelectorAll('.seg-btn').forEach(b => {
+  document.querySelectorAll('.seg-btn[data-mode]').forEach(b => {
     const on = b === btn;
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', on);
@@ -1329,11 +1411,11 @@ function setMode(mode) {
   $("block-combo").hidden = mode !== "combo";
   $("block-qty").hidden = mode !== "vianda";
   $("block-corp").hidden = mode !== "corp";
-  $("btn-enviar-txt").textContent = SEND_TEXT[mode];
+  $("block-entrega").hidden = mode !== "vianda";
   formError.hidden = true;
   updateTicket();
   if (formReady && ANIM_OK) { // entrada suave del bloque que aparece al cambiar de pestaña
-    const visibles = ["block-plato", "block-combo", "block-qty", "block-corp"].map($).filter(el => !el.hidden);
+    const visibles = ["block-plato", "block-combo", "block-qty", "block-entrega", "block-corp"].map($).filter(el => !el.hidden);
     gsap.from(visibles, { autoAlpha: 0, y: 14, duration: .4, ease: "power2.out", overwrite: "auto", clearProps: "transform,opacity,visibility" });
   }
 }
@@ -1351,6 +1433,13 @@ function updateTicket() {
   $("t-plato").textContent = inpPlato.value || "Elegilo en el menú";
   $("t-guar").textContent = inpGuar.value || "—";
   $("t-cant").textContent = inpCant.value;
+  $("t-entrega").textContent = entrega === "delivery" ? "Delivery" : "Retiro en el local";
+  const cantN = parseInt(inpCant.value, 10) || 1;
+  $("t-total").textContent = elegido ? fmtGs((elegido.price + elegido.gprice) * cantN) : "—";
+  // Botón: con el menú del sistema se confirma directo; si no, sigue por WhatsApp
+  const directo = online();
+  $("btn-enviar-txt").textContent = directo ? "Confirmar pedido" : SEND_TEXT[mode];
+  $("btn-enviar-ico").style.display = directo ? "none" : "";
 
   const pack = packs.find(p => p.qty === packQty);
   $("t-combo").textContent = pack ? `${pack.qty} ${vi(pack.qty)}` : "—";
@@ -1364,7 +1453,7 @@ function updateTicket() {
 
   const badge = $("ticket-status");
   let ready = !!inpNombre.value.trim();
-  if (mode === "vianda") ready = ready && !!inpPlato.value;
+  if (mode === "vianda") ready = ready && !!inpPlato.value && (!online() || (inpTel.value.replace(/\D/g, "").length >= 6 && (entrega === "retiro" || !!inpDirDel.value.trim())));
   if (mode === "corp") ready = ready && !!inpEmpresa.value.trim();
   // Resumen corto pegado al botón de enviar (en celular el ticket queda más abajo)
   const sum = $("order-summary");
@@ -1380,12 +1469,12 @@ function updateTicket() {
   }
 }
 
-[inpNombre, inpEmpresa, inpPersonas, inpDias, inpDir, inpHorario].forEach(el => el.addEventListener('input', () => { formError.hidden = true; updateTicket(); }));
+[inpNombre, inpEmpresa, inpPersonas, inpDias, inpDir, inpHorario, inpTel, inpDirDel].forEach(el => el.addEventListener('input', () => { formError.hidden = true; updateTicket(); }));
 
-document.querySelectorAll('.seg-btn').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+document.querySelectorAll('.seg-btn[data-mode]').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
 
 $("btn-minus").addEventListener('click', () => { if (parseInt(inpCant.value, 10) > 1) { inpCant.value--; updateTicket(); } });
-$("btn-plus").addEventListener('click', () => { if (parseInt(inpCant.value, 10) < 99) { inpCant.value++; updateTicket(); } });
+$("btn-plus").addEventListener('click', () => { if (parseInt(inpCant.value, 10) < maxCant()) { inpCant.value++; updateTicket(); } });
 
 function showError(msg, el) {
   formError.textContent = msg;
@@ -1414,7 +1503,11 @@ function buildMessage() {
   const platoTxt = inpPlato.value
     ? `: ${inpPlato.value}${inpGuar.value ? ' con ' + inpGuar.value : ''}.`
     : `.\nPlato: a definir.`;
-  return `Hola Lo de Carmi! Soy ${nombre}.\nQuiero ${cant} ${vi(cant)}${platoTxt}${nota}`;
+  const ent = entrega === "delivery"
+    ? `\nEntrega: delivery${inpDirDel.value.trim() ? ' a ' + inpDirDel.value.trim() : ''}`
+    : `\nEntrega: retiro en el local`;
+  const tel = inpTel.value.trim() ? `\nTeléfono: ${inpTel.value.trim()}` : "";
+  return `Hola Lo de Carmi! Soy ${nombre}.\nQuiero ${cant} ${vi(cant)}${platoTxt}${ent}${tel}${nota}`;
 }
 
 form.addEventListener('submit', e => {
@@ -1424,12 +1517,136 @@ form.addEventListener('submit', e => {
   if (!inpNombre.value.trim()) return showError("Decinos tu nombre para armar el pedido.", inpNombre);
   if (inpTipo.dataset.mode === "corp" && !inpEmpresa.value.trim()) return showError("Escribí el nombre de la empresa para pedir la cotización.", inpEmpresa);
 
+  if (inpTipo.dataset.mode === "vianda" && menuDirecto && !elegido) {
+    showError("Elegí tu plato en el menú de arriba.");
+    return scrollToEl(document.getElementById("menu"), -90);
+  }
+  if (online()) return enviarAlSistema();
+
   const url = waLink(buildMessage());
   const w = window.open(url, "_blank");
   if (!w) window.location.href = url; // si el celular bloquea la ventana nueva
 });
 
+// ==========================================================================
+// PEDIDO DIRECTO AL SISTEMA DEL LOCAL (Supabase, función crear_pedido_cliente)
+// El precio lo calcula la base, no esta página. Si la base no responde, se
+// ofrece mandar el mismo pedido por WhatsApp.
+// ==========================================================================
+const ERRORES = {
+  "Sin stock suficiente": "Justo se agotó ese plato o no alcanzan las porciones. Probá con menos o elegí otro.",
+  "Guarnición no disponible hoy": "Esa guarnición ya no está disponible. Elegí otra.",
+  "Plato inexistente o inactivo": "Ese plato ya no está disponible hoy. Elegí otro del menú.",
+  "Teléfono inválido": "Revisá tu teléfono: tiene que tener al menos 6 números.",
+  "Falta la dirección": "Escribí la dirección de entrega.",
+  "Falta el nombre": "Decinos tu nombre para armar el pedido.",
+  "Demasiados pedidos seguidos": "Ya recibimos varios pedidos tuyos recién. Si necesitás algo más, escribinos por WhatsApp.",
+  "Cantidad inválida": "Podés pedir hasta 10 por vez. Para más, escribinos por WhatsApp."
+};
+function rpc(nombre, body, ms = 12000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  return fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: ctrl.signal
+  }).then(async r => {
+    const data = await r.json().catch(() => null);
+    if (!r.ok) { const err = new Error((data && data.message) || ("HTTP " + r.status)); err.http = r.status; throw err; }
+    return data;
+  }).finally(() => clearTimeout(timer));
+}
+
+async function enviarAlSistema() {
+  const tel = inpTel.value.trim();
+  if (tel.replace(/\D/g, "").length < 6) return showError("Dejanos tu teléfono para avisarte del pedido.", inpTel);
+  if (entrega === "delivery" && !inpDirDel.value.trim()) return showError("Escribí la dirección de entrega.", inpDirDel);
+  const btn = $("btn-enviar");
+  btn.disabled = true;
+  $("btn-enviar-txt").textContent = "Enviando…";
+  const cant = parseInt(inpCant.value, 10) || 1;
+  try {
+    const r = await rpc("crear_pedido_cliente", {
+      p_nombre: inpNombre.value.trim(), p_telefono: tel, p_entrega: entrega,
+      p_direccion: entrega === "delivery" ? inpDirDel.value.trim() : null,
+      p_notas: inpDetalle.value.trim() || null,
+      p_items: [{ item_id: elegido.id, qty: cant, guarnicion_id: elegido.gid }]
+    });
+    try { localStorage.setItem("ldc_cliente", JSON.stringify({ nombre: inpNombre.value.trim(), tel, dir: inpDirDel.value.trim() })); } catch (e) { /* sin storage */ }
+    const pedido = { no: r.ticket_no, total: r.total, tel, entrega, dia: new Date().toDateString(),
+      resumen: `${cant} × ${inpPlato.value}${inpGuar.value ? " con " + inpGuar.value : ""}` };
+    try { localStorage.setItem("ldc_pedido", JSON.stringify(pedido)); } catch (e) { /* sin storage */ }
+    mostrarConfirmacion(pedido);
+  } catch (err) {
+    const msg = err && err.message || "";
+    const conocido = Object.keys(ERRORES).find(k => msg.includes(k));
+    if (conocido) showError(ERRORES[conocido]);
+    else {
+      // La base no respondió: ofrecemos el mismo pedido por WhatsApp
+      formError.innerHTML = `No pudimos registrar el pedido. <a href="${waLink(buildMessage())}" target="_blank" rel="noopener" style="text-decoration:underline">Mandalo por WhatsApp</a> y te lo tomamos igual.`;
+      formError.hidden = false;
+    }
+  } finally {
+    btn.disabled = false;
+    updateTicket();
+  }
+}
+
+// ---- Confirmación y seguimiento ----
+const PASOS = { delivery: [["pendiente", "Recibido"], ["en_cocina", "En cocina"], ["en_camino", "En camino"], ["entregado", "Entregado"]],
+                retiro: [["pendiente", "Recibido"], ["en_cocina", "En cocina"], ["listo", "Listo"], ["entregado", "Retirado"]] };
+let seguimiento = null;
+function pintarEstado(p, estado) {
+  const pasos = PASOS[p.entrega] || PASOS.delivery;
+  const orden = ["pendiente", "en_cocina", "listo", "en_camino", "entregado"];
+  // "listo" en delivery todavía no salió: se muestra como En cocina terminado
+  const idx = estado === "anulado" ? -1 : Math.max(0, pasos.findIndex(([k]) => orden.indexOf(k) >= orden.indexOf(estado === "listo" && p.entrega === "delivery" ? "en_cocina" : estado)));
+  $("ok-pasos").innerHTML = pasos.map(([, l], i) => `<span class="${i === idx ? "on" : i < idx ? "done" : ""}">${l}</span>`).join("");
+  const textos = {
+    pendiente: "Recibimos tu pedido. En un ratito pasa a cocina.",
+    en_cocina: "Tu pedido se está preparando.",
+    listo: p.entrega === "retiro" ? "¡Tu pedido está listo! Pasá a retirarlo." : "Tu pedido está listo y sale enseguida.",
+    en_camino: "¡Tu pedido va en camino!",
+    entregado: "Pedido entregado. ¡Buen provecho!",
+    anulado: "Este pedido fue anulado. Si es un error, escribinos por WhatsApp."
+  };
+  $("ok-estado").textContent = textos[estado] || "Esta página se actualiza sola con el estado de tu pedido.";
+  return estado === "entregado" || estado === "anulado";
+}
+function mostrarConfirmacion(p, sinScroll) {
+  form.hidden = true;
+  $("pedido-ok").hidden = false;
+  $("ok-num").textContent = "#" + p.no;
+  $("ok-titulo").textContent = p.entrega === "delivery" ? "¡Gracias! Tu pedido ya está en el local." : "¡Gracias! Te avisamos cuando esté listo.";
+  $("ok-detalle").innerHTML = `${esc(p.resumen || "")}${p.resumen ? " · " : ""}Total: <b>Gs. ${fmtGs(p.total)}</b>${p.entrega === "delivery" ? " · Pagás al recibir (efectivo o transferencia)." : " · Pagás al retirar."}`;
+  $("ok-wa").href = waLink(`Hola Lo de Carmi! Hice el pedido #${p.no} desde la web.`);
+  pintarEstado(p, "pendiente");
+  clearInterval(seguimiento);
+  const consultar = () => rpc("web_estado_pedido", { p_ticket: p.no, p_telefono: p.tel }, 8000)
+    .then(r => { if (r && r.estado && pintarEstado(p, r.estado)) clearInterval(seguimiento); })
+    .catch(() => { /* reintenta en la próxima vuelta */ });
+  consultar();
+  seguimiento = setInterval(() => { if (!document.hidden) consultar(); }, 20000);
+  if (!sinScroll) setTimeout(() => scrollToEl($("pedido"), -90), 50);
+}
+$("ok-otro").addEventListener("click", () => {
+  clearInterval(seguimiento);
+  try { localStorage.removeItem("ldc_pedido"); } catch (e) { /* sin storage */ }
+  $("pedido-ok").hidden = true;
+  form.hidden = false;
+  inpCant.value = 1;
+  inpDetalle.value = "";
+  updateTicket();
+});
+// Si el cliente vuelve a la página el mismo día, ve el estado de su último pedido
+try {
+  const p = JSON.parse(localStorage.getItem("ldc_pedido") || "null");
+  if (p && p.dia === new Date().toDateString()) mostrarConfirmacion(p, true);
+} catch (e) { /* sin storage */ }
+
 // Estado inicial
+setEntrega("delivery");
 setMode("vianda");
 formReady = true;
 
