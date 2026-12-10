@@ -877,7 +877,7 @@ html:not(.js) .hero-visual, html:not(.js) .order-container > .ticket-wrap, html:
               <span class="form-label" id="lbl-entrega">¿Cómo lo querés?</span>
               <div class="segmented sm" role="group" aria-labelledby="lbl-entrega">
                 <button type="button" class="seg-btn active" data-entrega="delivery" aria-pressed="true">Delivery</button>
-                <button type="button" class="seg-btn" data-entrega="retiro" aria-pressed="false">Retiro en el local</button>
+                <button type="button" class="seg-btn" data-entrega="retiro" aria-pressed="false">Para llevar</button>
               </div>
             </div>
             <div class="form-group">
@@ -1433,7 +1433,7 @@ function updateTicket() {
   $("t-plato").textContent = inpPlato.value || "Elegilo en el menú";
   $("t-guar").textContent = inpGuar.value || "—";
   $("t-cant").textContent = inpCant.value;
-  $("t-entrega").textContent = entrega === "delivery" ? "Delivery" : "Retiro en el local";
+  $("t-entrega").textContent = entrega === "delivery" ? "Delivery" : "Para llevar (retirás en el local)";
   const cantN = parseInt(inpCant.value, 10) || 1;
   $("t-total").textContent = elegido ? fmtGs((elegido.price + elegido.gprice) * cantN) : "—";
   // Botón: con el menú del sistema se confirma directo; si no, sigue por WhatsApp
@@ -1505,7 +1505,7 @@ function buildMessage() {
     : `.\nPlato: a definir.`;
   const ent = entrega === "delivery"
     ? `\nEntrega: delivery${inpDirDel.value.trim() ? ' a ' + inpDirDel.value.trim() : ''}`
-    : `\nEntrega: retiro en el local`;
+    : `\nEntrega: para llevar (retiro en el local)`;
   const tel = inpTel.value.trim() ? `\nTeléfono: ${inpTel.value.trim()}` : "";
   return `Hola Lo de Carmi! Soy ${nombre}.\nQuiero ${cant} ${vi(cant)}${platoTxt}${ent}${tel}${nota}`;
 }
